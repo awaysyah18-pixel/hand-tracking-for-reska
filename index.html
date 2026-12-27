@@ -69,7 +69,7 @@ function buatTahap(n) {
   tahap = n;
   if (n === 1) {
     awan = Array.from({ length: 12 }, () => ({ x: acak(.1, .9) * W, y: acak(.2, .85) * H, r: acak(50, 90), vx: 0, vy: 0 }));
-    teks.textContent = 'Dorong semua awan keluar layar pakai tanganmu';
+    teks.textContent = 'Dorong semua awan keluar layar pakai tanganmu, anggap ajaa orang yang ga sukaa sama muu';
   }
   if (n === 2) {
     bintang = PESAN.map((p, i) => ({ i, x: acak(.15, .85) * W, y: acak(.25, .8) * H, p, f: acak(0, 6) }));
