@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Usir Mendungnya</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;font-family:'Baloo 2',sans-serif;background:#34435e}
+canvas{position:fixed;inset:0;touch-action:none}
+video{position:fixed;right:10px;bottom:10px;width:120px;border-radius:14px;transform:scaleX(-1)}
+#teks{position:fixed;top:4vh;left:5vw;right:5vw;text-align:center;color:#fff;font-size:clamp(20px,3.5vw,34px);font-weight:800;text-shadow:0 2px 8px #0008;pointer-events:none}
+#mulai{position:fixed;inset:0;display:grid;place-content:center;gap:16px;text-align:center;color:#fff;background:#34435ef2;padding:20px}
+button{font:800 22px 'Baloo 2',sans-serif;border:0;border-radius:40px;padding:14px 34px;background:#ffd45c;color:#34435e;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<video id="v" playsinline muted></video>
+<div id="teks"></div>
+<div id="mulai">
+  <h1>Hari ini lagi mendung, ya?</h1>
+  <p>Pakai tanganmu buat beresin. Izinkan kamera dulu.</p>
+  <button id="tombol">Mulai</button>
+</div>
+<audio id="lagu" src="lagu.mp3" loop></audio>
+
+<script type="module">
+const c = document.getElementById('c'), x = c.getContext('2d');
+const v = document.getElementById('v'), teks = document.getElementById('teks');
+let W, H;
+const ukur = () => { W = c.width = innerWidth; H = c.height = innerHeight; };
+ukur(); addEventListener('resize', ukur);
+
+// Ganti kalimat-kalimat ini sesukamu
+const PESAN = [
+  'Kamu udah berusaha keras', 'Senyummu itu favoritku', 'Boleh capek, istirahat dulu',
+  'Aku di pihakmu', 'Habis ini jajan, yuk', 'Cerita aja, aku dengerin'
+];
+// Foto opsional di folder yang sama: foto1.jpg sampai foto6.jpg, dan latar.jpg
+const muat = src => { const g = new Image(); g.src = src; return g; };
+const FOTO = PESAN.map((_, i) => muat(`foto${i + 1}.jpg`));
+const latar = muat('latar.jpg');
+const siap = g => g.complete && g.naturalWidth > 0;
+let kartu = [], pegang = null, jejak = [];
+
+function polaroid(k) {
+  const L = Math.min(W * .34, 220), T = L * 1.2, g = FOTO[k.i];
+  x.save(); x.translate(k.x, k.y); x.rotate(k.m);
+  x.shadowColor = '#0006'; x.shadowBlur = 18; x.fillStyle = '#fff'; x.fillRect(-L / 2, -T / 2, L, T); x.shadowBlur = 0;
+  const s = L * .9;
+  if (siap(g)) {
+    const sisi = Math.min(g.width, g.height);
+    x.drawImage(g, (g.width - sisi) / 2, (g.height - sisi) / 2, sisi, sisi, -s / 2, -T / 2 + L * .05, s, s);
+  } else {
+    x.fillStyle = '#ffd45c'; x.fillRect(-s / 2, -T / 2 + L * .05, s, s);
+    x.textAlign = 'center'; x.font = `${s * .4}px sans-serif`; x.fillText('😊', 0, -T / 2 + L * .65);
+  }
+  x.fillStyle = '#34435e'; x.textAlign = 'center'; x.font = `800 ${L * .075}px 'Baloo 2'`;
+  x.fillText(PESAN[k.i], 0, T / 2 - L * .08, s);
+  x.restore();
+}
+
+const acak = (a, b) => a + Math.random() * (b - a);
+const tangan = { x: -999, y: -999, cubit: false, buka: false, ada: false };
+let tahap = 0, awan = [], bintang = [], bunga = [], api = [], dapat = 0, tahan = 0;
+
+function buatTahap(n) {
+  tahap = n;
+  if (n === 1) {
+    awan = Array.from({ length: 12 }, () => ({ x: acak(.1, .9) * W, y: acak(.2, .85) * H, r: acak(50, 90), vx: 0, vy: 0 }));
+    teks.textContent = 'Dorong semua awan keluar layar pakai tanganmu';
+  }
+  if (n === 2) {
+    bintang = PESAN.map((p, i) => ({ i, x: acak(.15, .85) * W, y: acak(.25, .8) * H, p, f: acak(0, 6) }));
+    teks.textContent = 'Cubit bintangnya (jempol + telunjuk)';
+  }
+  if (n === 3) teks.textContent = 'Buka telapak tangan dan geser buat nanam bunga';
+  if (n === 4) teks.textContent = 'Udah cerah 🌻 Cubit fotonya buat dipindahin';
+}
+
+function lingkaran(px, py, r, warna) {
+  x.fillStyle = warna; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
+}
+
+function gambarBunga(b) {
+  b.s = Math.min(1, b.s + .04);
+  x.strokeStyle = '#2f7d4f'; x.lineWidth = 5;
+  x.beginPath(); x.moveTo(b.x, H); x.quadraticCurveTo(b.x + 20, (H + b.y) / 2, b.x, b.y); x.stroke();
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3;
+    lingkaran(b.x + Math.cos(a) * 18 * b.s, b.y + Math.sin(a) * 18 * b.s, 14 * b.s, b.w);
+  }
+  lingkaran(b.x, b.y, 11 * b.s, '#ffd45c');
+}
+
+function ledakan(px, py) {
+  const w = `hsl(${acak(0, 360)} 90% 65%)`;
+  for (let i = 0; i < 40; i++) {
+    const a = acak(0, 6.3), s = acak(1, 6);
+    api.push({ x: px, y: py, vx: Math.cos(a) * s, vy: Math.sin(a) * s, u: 60, w });
+  }
+}
+
+function gambar(t) {
+  const cerah = tahap === 0 ? 0 : tahap === 1 ? 1 - awan.length / 12 : 1;
+  const g = x.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, `hsl(${215 - cerah * 10} ${30 + cerah * 55}% ${28 + cerah * 32}%)`);
+  g.addColorStop(1, `hsl(${220 - cerah * 190} ${25 + cerah * 65}% ${40 + cerah * 38}%)`);
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  if (siap(latar)) {
+    const s = Math.max(W / latar.width, H / latar.height);
+    x.globalAlpha = .25 + cerah * .5;
+    x.drawImage(latar, (W - latar.width * s) / 2, (H - latar.height * s) / 2, latar.width * s, latar.height * s);
+    x.globalAlpha = 1;
+  }
+  if (cerah > 0) lingkaran(W * .82, H * .2, 30 + cerah * 40, `rgba(255,212,92,${cerah})`);
+
+  if (tahap === 1) {
+    x.strokeStyle = '#cfe0ff66'; x.lineWidth = 2;
+    for (let i = 0; i < awan.length * 10; i++) {
+      const hx = (i * 97) % W, hy = (i * 53 + t * .6) % H;
+      x.beginPath(); x.moveTo(hx, hy); x.lineTo(hx - 3, hy + 14); x.stroke();
+    }
+    for (const a of awan) {
+      const dx = a.x - tangan.x, dy = a.y - tangan.y, d = Math.hypot(dx, dy) || 1;
+      if (tangan.ada && d < a.r + 40) { a.vx += dx / d * 2; a.vy += dy / d * 2; }
+      a.x += a.vx; a.y += a.vy; a.vx *= .97; a.vy *= .97;
+      for (const [ox, oy, s] of [[0, 0, 1], [-.8, .25, .7], [.8, .2, .75]])
+        lingkaran(a.x + ox * a.r, a.y + oy * a.r, a.r * s * .8, '#9aa6bddd');
+    }
+    awan = awan.filter(a => a.x > -a.r && a.x < W + a.r && a.y > -a.r && a.y < H + a.r);
+    if (!awan.length) buatTahap(2);
+  }
+
+  if (tahap === 2) {
+    if (kartu.length) polaroid(kartu[kartu.length - 1]);
+    x.textAlign = 'center';
+    bintang = bintang.filter(b => {
+      const by = b.y + Math.sin(t / 500 + b.f) * 15;
+      x.font = '54px sans-serif'; x.fillText('⭐', b.x, by + 18);
+      if (tangan.cubit && Math.hypot(b.x - tangan.x, by - tangan.y) < 60) {
+        kartu.push({ i: b.i, x: W / 2 + acak(-60, 60), y: H / 2 + acak(-40, 40), m: acak(-.2, .2) }); ledakan(b.x, by); tangan.cubit = false; dapat++;
+        return false;
+      }
+      return true;
+    });
+    if (!bintang.length && dapat === PESAN.length) { dapat = 0; setTimeout(() => { buatTahap(3); }, 2500); }
+  }
+
+  if (tahap >= 3) {
+    const akhir = bunga[bunga.length - 1];
+    if (tahap === 3 && tangan.buka && (!akhir || Math.abs(akhir.x - tangan.x) > 55)) {
+      bunga.push({ x: tangan.x, y: Math.max(H * .35, tangan.y), s: 0, w: `hsl(${acak(280, 390)} 90% 72%)` });
+      if (bunga.length === 12) {
+        kartu.forEach((k, n) => Object.assign(k, { x: W * (.2 + (n % 3) * .3), y: H * (n < 3 ? .34 : .62) }));
+        buatTahap(4);
+      }
+    }
+    bunga.forEach(gambarBunga);
+    if (tahap === 4) {
+      if (!tangan.cubit) pegang = null;
+      else if (!pegang) {
+        pegang = [...kartu].reverse().find(k => Math.hypot(k.x - tangan.x, k.y - tangan.y) < 100);
+        if (pegang) kartu.push(...kartu.splice(kartu.indexOf(pegang), 1));
+      }
+      if (pegang) Object.assign(pegang, { x: tangan.x, y: tangan.y });
+      kartu.forEach(polaroid);
+    }
+    if (tahap === 4 && ++tahan % 45 === 0) ledakan(acak(.1, .9) * W, acak(.15, .5) * H);
+  }
+
+  api = api.filter(p => --p.u > 0);
+  for (const p of api) { p.x += p.vx; p.y += p.vy; p.vy += .08; lingkaran(p.x, p.y, 3, p.w); }
+  if (tangan.ada) jejak.push({ x: tangan.x, y: tangan.y });
+  if (jejak.length > 18 || !tangan.ada) jejak.shift();
+  jejak.forEach((j, i) => lingkaran(j.x, j.y, i * .5, `rgba(255,212,92,${i / 30})`));
+  if (tangan.ada) lingkaran(tangan.x, tangan.y, tangan.cubit ? 10 : 22, '#ffffffaa');
+  requestAnimationFrame(gambar);
+}
+requestAnimationFrame(gambar);
+
+// Cadangan: mouse atau sentuhan kalau kamera tidak bisa
+let pakaiKamera = false;
+function sentuh(e, tekan) {
+  if (pakaiKamera) return;
+  Object.assign(tangan, { x: e.clientX, y: e.clientY, ada: true, cubit: tekan, buka: true });
+}
+c.onpointerdown = e => sentuh(e, true);
+c.onpointermove = e => sentuh(e, e.buttons > 0);
+c.onpointerup = e => sentuh(e, false);
+
+async function kamera() {
+  const { HandLandmarker, FilesetResolver } = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+  v.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+  await v.play();
+  const file = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  const model = await HandLandmarker.createFromOptions(file, {
+    baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task' },
+    runningMode: 'VIDEO', numHands: 1
+  });
+  pakaiKamera = true;
+  let terakhir = -1;
+  (function lacak() {
+    if (v.currentTime !== terakhir) {
+      terakhir = v.currentTime;
+      const p = model.detectForVideo(v, performance.now()).landmarks[0];
+      tangan.ada = !!p;
+      if (p) {
+        const jarak = (a, b) => Math.hypot(p[a].x - p[b].x, p[a].y - p[b].y);
+        const ukuran = jarak(0, 9);
+        tangan.cubit = jarak(4, 8) < ukuran * .35;
+        tangan.buka = [8, 12, 16, 20].every(i => jarak(0, i) > ukuran * 1.5);
+        const titik = tangan.cubit ? 8 : 9;
+        // dikali 1.4 supaya ujung layar gampang dijangkau
+        const nx = (1 - p[titik].x - .5) * 1.4 + .5, ny = (p[titik].y - .5) * 1.4 + .5;
+        tangan.x += (nx * W - tangan.x) * .5;
+        tangan.y += (ny * H - tangan.y) * .5;
+      } else tangan.cubit = tangan.buka = false;
+    }
+    requestAnimationFrame(lacak);
+  })();
+}
+
+document.getElementById('tombol').onclick = () => {
+  document.getElementById('mulai').remove();
+  document.getElementById('lagu').play().catch(() => {});
+  buatTahap(1);
+  kamera().catch(() => {
+    v.remove();
+    teks.textContent = 'Kamera tidak aktif. Pakai jari atau mouse: tekan dan geser';
+  });
+};
+</script>
+</body>
+</html>
